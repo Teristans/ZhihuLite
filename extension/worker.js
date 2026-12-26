@@ -2,6 +2,17 @@
 importScripts('common.js');
 const {defaults,parse,clean,bins}=ZJ;
 const local=chrome.storage.local;
+// Answers must stay readable on question pages: the old default folded every
+// answer until "阅读全文" was clicked. Turn that default off once for profiles
+// that saved it implicitly, while leaving an explicit opt-in untouched later.
+const FOLD_OFF='foldOffV146';
+async function migrateFoldDefault(){
+  const data=await local.get(['prefs',FOLD_OFF]);
+  if(data[FOLD_OFF])return;
+  await local.set({prefs:{...(data.prefs||{}),fold:false},[FOLD_OFF]:true});
+}
+chrome.runtime.onInstalled.addListener(migrateFoldDefault);
+chrome.runtime.onStartup.addListener(migrateFoldDefault);
 const unique=(items,limit)=>Array.from(new Map(items.map(x=>[x.url,x])).values()).slice(0,limit);
 function entry(item) {
   const ref=parse(item?.url);
